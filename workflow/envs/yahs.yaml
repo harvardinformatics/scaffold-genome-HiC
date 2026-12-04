@@ -1,0 +1,10 @@
+channels:
+  - conda-forge
+  - bioconda
+  - nodefaults
+dependencies:
+  # provides the yahs, juicer (juicer pre/post) and agp_to_fasta executables
+  - yahs =1.2.2
+  # GNU sort (--parallel, -S) for sorting juicer pre output
+  - coreutils
+  - gawk

@@ -1,0 +1,21 @@
+# Scaffold a contig assembly with Hi-C reads (bwa + pairtools + YaHS) and make
+# Hi-C contact maps (juicer pre + juicer_tools). See README.md for usage.
+
+from snakemake.utils import min_version
+
+min_version("8.0")
+
+
+configfile: "config/config.yaml"
+
+
+include: "rules/common.smk"
+include: "rules/reference.smk"
+include: "rules/align.smk"
+include: "rules/scaffold.smk"
+
+
+rule all:
+    default_target: True
+    input:
+        get_final_outputs(),

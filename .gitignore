@@ -1,0 +1,9 @@
+# Snakemake working files and outputs
+.snakemake/
+results/
+logs/
+resources/
+benchmarks/
+
+# OS / editor
+.DS_Store

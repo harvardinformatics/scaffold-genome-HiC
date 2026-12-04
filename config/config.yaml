@@ -1,0 +1,69 @@
+# Configuration for the Hi-C scaffolding workflow.
+# Relative paths are resolved from the directory you run snakemake in
+# (normally the root of this repository).
+
+# Name used as the prefix for all outputs (results/<sample>/...).
+sample: "mySample"
+
+# Contig assembly to scaffold (plain or gzip/bgzip-compressed FASTA).
+contigs: "/path/to/contigs.fa"
+
+# Hi-C read pairs. Usually one pair; add more entries if the library was
+# sequenced across several lanes/runs. Each pair is aligned and processed
+# separately, then merged before duplicate removal.
+# "name" is optional (defaults to pair1, pair2, ...); if given it must be
+# unique and contain only letters, numbers, "-" and "_".
+hic_reads:
+  - r1: "/path/to/hic_R1.fastq.gz"
+    r2: "/path/to/hic_R2.fastq.gz"
+#  - name: "lane2"
+#    r1: "/path/to/hic_lane2_R1.fastq.gz"
+#    r2: "/path/to/hic_lane2_R2.fastq.gz"
+
+# Directory for temporary sort files (pairtools sort/merge, samtools sort,
+# GNU sort, Java). These can be large (roughly the size of the pairsam file).
+# Leave empty to use Snakemake's default tmpdir ($TMPDIR on the compute node).
+tmpdir: ""
+
+# Also make a contact map for manual curation in Juicebox Assembly Tools
+# (JBAT): <sample>_JBAT.hic + <sample>_JBAT.assembly (+ liftover AGP for
+# `juicer post` after curation).
+make_jbat: true
+
+# Tool parameters. Thread counts are set from the resources section below.
+params:
+  # chimeric-read-aware mapping; -t is added automatically
+  bwa_mem: "-5SP -T0"
+  # valid pairs: high mapq, no unmapped or invalid chimeric pairs
+  pairtools_parse: "--min-mapq 40 --walks-policy 5unique --max-inter-align-gap 30"
+  # extra options for yahs (e.g. "-e GATC" for restriction enzyme motifs)
+  yahs: ""
+  # extra options for juicer_tools pre, scaffold contact map
+  juicer_tools_pre: ""
+  # extra options for juicer_tools pre, JBAT contact map. The JBAT map has a
+  # single pseudo-chromosome ("assembly"), on which juicer_tools 2.20's
+  # genome-wide normalization crashes; listing the per-chromosome
+  # normalizations with -k skips it.
+  juicer_tools_pre_jbat: "-k VC,VC_SQRT,KR,SCALE"
+
+# Per-rule cluster resources: threads, mem_mb (MB) and runtime (minutes).
+# These are what the SLURM executor's partition autoselection uses.
+# The defaults are sized for a vertebrate-scale assembly with a few hundred
+# million Hi-C read pairs; adjust to your data.
+resources:
+  prep_reference:     {threads: 1,  mem_mb: 4000,  runtime: 60}
+  faidx_contigs:      {threads: 1,  mem_mb: 4000,  runtime: 60}
+  bwa_index:          {threads: 1,  mem_mb: 16000, runtime: 480}
+  align_reads:        {threads: 32, mem_mb: 64000, runtime: 2880}
+  parse_pairs:        {threads: 16, mem_mb: 32000, runtime: 1440}
+  sort_pairs:         {threads: 16, mem_mb: 64000, runtime: 1440}
+  merge_pairs:        {threads: 16, mem_mb: 32000, runtime: 1440}
+  dedup_pairs:        {threads: 16, mem_mb: 32000, runtime: 1440}
+  split_pairs:        {threads: 16, mem_mb: 32000, runtime: 1440}
+  sort_bam:           {threads: 16, mem_mb: 64000, runtime: 1440}
+  run_yahs:           {threads: 1,  mem_mb: 64000, runtime: 1440}
+  faidx_scaffolds:    {threads: 1,  mem_mb: 4000,  runtime: 60}
+  juicer_bin:         {threads: 8,  mem_mb: 48000, runtime: 720}
+  juicer_contact_map: {threads: 1,  mem_mb: 48000, runtime: 720}
+  juicer_bin_jbat:    {threads: 1,  mem_mb: 16000, runtime: 720}
+  juicer_contact_map_jbat: {threads: 1, mem_mb: 48000, runtime: 720}

@@ -1,0 +1,56 @@
+$schema: "https://json-schema.org/draft/2020-12/schema"
+description: Configuration for the Hi-C scaffolding workflow
+type: object
+
+$defs:
+  rule_resources:
+    type: object
+    properties:
+      threads: {type: integer, minimum: 1}
+      mem_mb: {type: integer, minimum: 1}
+      runtime: {type: integer, minimum: 1}
+    required: [threads, mem_mb, runtime]
+    additionalProperties: false
+
+properties:
+  sample:
+    type: string
+    pattern: "^[A-Za-z0-9_.-]+$"
+    description: output prefix (letters, numbers, ".", "_", "-")
+  contigs:
+    type: string
+    description: path to the contig assembly FASTA (optionally gzipped)
+  hic_reads:
+    type: array
+    minItems: 1
+    items:
+      type: object
+      properties:
+        name:
+          type: string
+          pattern: "^[A-Za-z0-9_-]+$"
+        r1: {type: string}
+        r2: {type: string}
+      required: [r1, r2]
+      additionalProperties: false
+  tmpdir:
+    type: string
+    default: ""
+  make_jbat:
+    type: boolean
+    default: true
+  params:
+    type: object
+    properties:
+      bwa_mem: {type: string}
+      pairtools_parse: {type: string}
+      yahs: {type: string}
+      juicer_tools_pre: {type: string}
+      juicer_tools_pre_jbat: {type: string}
+    required: [bwa_mem, pairtools_parse, yahs, juicer_tools_pre, juicer_tools_pre_jbat]
+  resources:
+    type: object
+    additionalProperties:
+      $ref: "#/$defs/rule_resources"
+
+required: [sample, contigs, hic_reads, params, resources]
